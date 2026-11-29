@@ -1,5 +1,7 @@
+using System;
 using Amsel.Avalonia.ViewModels;
 using Amsel.Avalonia.Views.Windows;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -38,4 +40,25 @@ public partial class CardList : ContentPage
         e.Handled = true;
         (DataContext as CardListViewModel)?.OnSearch();
     }
+
+    private void SetComboBoxOpened(object? sender, EventArgs e)
+    {
+        (DataContext as CardListViewModel)?.SetSearch = "";
+        SetSearchBox.Focus();
+    }
+
+    private void OnSetSearchLosingFocus(object? sender, FocusChangingEventArgs e)
+    {
+        if (e.NewFocusedElement is ComboBoxItem)
+        {
+            e.TryCancel();
+        }
+    }
+    private void OnCardListUnloaded(object? sender, RoutedEventArgs e)
+    {
+        // Reset SetSearch on page unload, resetting the sets in the dropdown
+        // so the Set-Button in SetStatistic details keeps finding the set to preselect
+        (DataContext as CardListViewModel)?.SetSearch = "";
+    }
+
 }

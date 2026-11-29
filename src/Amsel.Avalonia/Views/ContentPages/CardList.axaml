@@ -4,7 +4,8 @@
              xmlns:models="using:Amsel.Avalonia.Models"
              xmlns:vm="using:Amsel.Avalonia.ViewModels"
              x:Class="Amsel.Avalonia.Views.ContentPages.CardList"
-             x:DataType="vm:CardListViewModel">
+             x:DataType="vm:CardListViewModel"
+             Unloaded="OnCardListUnloaded">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -16,10 +17,18 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="auto" />
         </Grid.ColumnDefinitions>
-        <ComboBox ItemsSource="{Binding Sets, Mode=OneWay}" Grid.Row="0" Grid.ColumnSpan="2"
+        <TextBox Name="SetSearchBox"
+                 Grid.Row="0" Grid.ColumnSpan="2"
+                 IsVisible="{Binding #SetComboBox.IsDropDownOpen}"
+                 Text="{Binding SetSearch, Delay=200}"
+                 LosingFocus="OnSetSearchLosingFocus" />
+        <ComboBox Name="SetComboBox"
+                  ItemsSource="{Binding Sets, Mode=OneWay}"
+                  Grid.Row="0" Grid.ColumnSpan="2"
                   SelectedItem="{Binding SetWithSymbol}"
                   SelectionChanged="SetSelectionChanged"
                   HorizontalAlignment="Stretch"
+                  DropDownOpened="SetComboBoxOpened"
                   Height="50">
             <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="models:DecoratedSetInformation">
@@ -28,6 +37,14 @@
                                            Symbol="{Binding CommonSymbol}" />
                 </DataTemplate>
             </ComboBox.ItemTemplate>
+            <ComboBox.SelectionBoxItemTemplate>
+                <DataTemplate x:DataType="models:DecoratedSetInformation">
+                    <local:SetEntryElement SetName="{Binding Set.Name}"
+                                           Code="{Binding Set.Code}"
+                                           Symbol="{Binding CommonSymbol}"
+                                           IsVisible="{Binding !$parent[ComboBox].IsDropDownOpen}" />
+                </DataTemplate>
+            </ComboBox.SelectionBoxItemTemplate>
         </ComboBox>
         <Grid.Styles>
             <Style Selector="TextBox.error">
