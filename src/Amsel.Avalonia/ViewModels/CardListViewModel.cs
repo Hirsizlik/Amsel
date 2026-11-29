@@ -24,6 +24,9 @@ public partial class CardListViewModel : ViewModelBase
     public partial string Search { get; set; } = "";
 
     [ObservableProperty]
+    public partial string SetSearch { get; set; } = "";
+
+    [ObservableProperty]
     public partial DecoratedSetInformation[]? Sets { get; set; }
 
     [ObservableProperty]
@@ -38,11 +41,50 @@ public partial class CardListViewModel : ViewModelBase
         this.arenaAssetsFactory = arenaAssetsFactory;
     }
 
+    public Task LoadAsync()
+    {
+        arenaAssets = arenaAssetsFactory.Create();
+        Sets = FilterSets(null);
+        Cards = FilterCards();
+        return Task.CompletedTask;
+    }
+
+    public void OnSearch()
+    {
+        if (TextSearch.TryParse(Search, loader.FormatInfo, loader.OwnedPerTitle, out var result))
+        {
+            SearchError = false;
+            textSearch = result;
+        }
+        else
+        {
+            SearchError = true;
+            textSearch = TextSearch.Empty();
+        }
+        Cards = FilterCards();
+    }
+
+    public void OnSearchClear()
+    {
+        Search = "";
+        OnSearch();
+    }
+
+    partial void OnSetWithSymbolChanged(DecoratedSetInformation value)
+    {
+        Cards = FilterCards();
+    }
+
+    partial void OnSetSearchChanged(string value)
+    {
+        Sets = FilterSets(value);
+    }
+
     private DecoratedCardStats[] FilterCards()
     {
         ArgumentNullException.ThrowIfNull(arenaAssets);
         var cardsEnumerable = loader.Cards.AsEnumerable();
-
+        SetWithSymbol ??= DecoratedSetInformation.Empty;
         if (SetWithSymbol != DecoratedSetInformation.Empty)
         {
             var code = SetWithSymbol.Set.Code;
@@ -62,40 +104,25 @@ public partial class CardListViewModel : ViewModelBase
             .ToArray();
     }
 
-    public Task LoadAsync()
+    private DecoratedSetInformation[] FilterSets(string? search)
     {
-        arenaAssets = arenaAssetsFactory.Create();
-        Sets = loader.SetInformation
-            .Select(s => new DecoratedSetInformation(s.Value, arenaAssets, loader.FormatInfo))
-            .OrderBy(s => s.Set.Code)
-            .Prepend(DecoratedSetInformation.Empty)
-            .ToArray();
-        Cards = FilterCards();
-        return Task.CompletedTask;
-    }
+        ArgumentNullException.ThrowIfNull(arenaAssets);
 
-    partial void OnSetWithSymbolChanged(DecoratedSetInformation value)
-    {
-        Cards = FilterCards();
-    }
+        var e = loader.SetInformation
+            .Select(s => new DecoratedSetInformation(s.Value, arenaAssets, loader.FormatInfo));
 
-    public void OnSearch()
-    {
-        if (TextSearch.TryParse(Search, loader.FormatInfo, loader.OwnedPerTitle, out var result))
+        if (!string.IsNullOrWhiteSpace(search))
         {
-            SearchError = false;
-            textSearch = result;
-        } else
-        {
-            SearchError = true;
-            textSearch = TextSearch.Empty();
+            e = e.Where(s => s.Set.Code.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || (s.Set.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
         }
-        Cards = FilterCards();
-    }
+        else
+        {
+            e = e.Prepend(DecoratedSetInformation.Empty);
+        }
 
-    public void OnSearchClear()
-    {
-        Search = "";
-        OnSearch();
+        return e
+            .OrderBy(s => s.Set.Code)
+            .ToArray();
     }
 }
