@@ -1,4 +1,3 @@
-using System;
 using Amsel.Avalonia.ViewModels;
 using Amsel.Avalonia.Views.Windows;
 using Avalonia.Controls;
@@ -32,5 +31,11 @@ public partial class CardList : ContentPage
     {
         var help = new SearchHelpDialog();
         help.Show();
+    }
+
+    private void SetSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        e.Handled = true;
+        (DataContext as CardListViewModel)?.OnSearch();
     }
 }

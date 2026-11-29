@@ -18,6 +18,7 @@
         </Grid.ColumnDefinitions>
         <ComboBox ItemsSource="{Binding Sets, Mode=OneWay}" Grid.Row="0" Grid.ColumnSpan="2"
                   SelectedItem="{Binding SetWithSymbol}"
+                  SelectionChanged="SetSelectionChanged"
                   HorizontalAlignment="Stretch"
                   Height="50">
             <ComboBox.ItemTemplate>
