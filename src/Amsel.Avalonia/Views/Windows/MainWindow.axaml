@@ -18,7 +18,7 @@
                 <local:CardList DataContext="{Binding CardListViewModel}" />
             </TabItem>
         </TabControl>
-        <TextBlock Text="Loading..."
+        <TextBlock Text="{Binding LoadingText}"
                    IsVisible="{Binding !Ready}"
                    FontSize="32"
                    HorizontalAlignment="Center"

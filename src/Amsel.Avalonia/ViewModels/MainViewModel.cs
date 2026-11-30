@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Amsel.ArenaConnect;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,9 +19,18 @@ public partial class MainViewModel(
     [ObservableProperty]
     public partial bool Ready { get; set; }= false;
 
+    [ObservableProperty]
+    public partial string LoadingText { get; set; } = "Loading...";
+
     public async Task LoadAsync()
     {
-        await loader.LoadCardInfoAsync();
-        Ready = true;
+        try
+        {
+            await loader.LoadCardInfoAsync();
+            Ready = true;
+        } catch
+        {
+            LoadingText = "Could not load data from MTG Arena or cache!";
+        }
     }
 }
