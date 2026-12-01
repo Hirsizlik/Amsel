@@ -57,17 +57,17 @@ public class DecoratedCardStats(
             {
                 result.Add(new(f.Name, false, $"max. {quota.Max}"));
             }
-            else if (f.Data.LegalTitleIds.Contains(cardStats.Info.TitleId))
+            else if (f.Data.BannedTitleIds.Contains(cardStats.Info.TitleId))
             {
-                result.Add(new(f.Name, false, null));
+                result.Add(new(f.Name, true, null));
             }
             else if (f.Data.BannedAsCommanderTitles.Contains(cardStats.Info.TitleId))
             {
                 result.Add(new(f.Name, true, "as Commander"));
             }
-            else if (f.Data.BannedTitleIds.Contains(cardStats.Info.TitleId))
+            else if (f.Data.LegalTitleIds.Contains(cardStats.Info.TitleId))
             {
-                result.Add(new(f.Name, true, null));
+                result.Add(new(f.Name, false, null));
             }
         }
         return result.ToArray();
