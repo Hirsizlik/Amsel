@@ -39,9 +39,9 @@ public class MtgArenaConnectTest
     }
 
     [Test]
-    public void TestGetFormatData()
+    public async Task TestGetFormatDataAsync()
     {
-        var s = mac.GetFormatData();
+        var s = await mac.GetFormatDataAsync();
         Assert.That(s, Is.Not.Empty);
     }
 

@@ -10,7 +10,7 @@ public interface IMtgArenaConnect
     string GetCardDatabasePath();
     Dictionary<string, SetMetadata> GetSetMetadata();
     string GetClientLocalizationDatabasePath();
-    ImmutableArray<FormatData> GetFormatData();
+    Task<ImmutableArray<FormatData>> GetFormatDataAsync();
     string GetDataDirPath();
     FrozenSet<uint> GetNonCollectibleCards();
 }
