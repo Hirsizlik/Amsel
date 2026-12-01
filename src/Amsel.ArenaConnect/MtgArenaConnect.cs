@@ -215,14 +215,43 @@ public class MtgArenaConnect : IMtgArenaConnect
         return result;
     }
 
-    public ImmutableArray<FormatData> GetFormatData()
+    private static FormatData GetFormatData(string name, ManagedClassInstance rawFormat)
+    {
+        List<string> legalSets = GatherValuesFromSlots<string>(rawFormat["_legalSets"]);
+        List<uint> legalTitles = GatherValuesFromSlots<uint>(rawFormat["_legalTitleIds"]);
+        List<uint> bannedTitles = GatherValuesFromSlots<uint>(rawFormat["_bannedTitleIds"]);
+        List<uint> bannedAsCommander = GatherValuesFromSlots<uint>(rawFormat["_bannedAsCommanders"]);
+        List<KeyValuePair<uint, Quota>> restrictedTitles = [];
+
+        if (rawFormat["_restrictedTitleIds"] is not null && rawFormat["_restrictedTitleIds"]["_entries"] is not null)
+        {
+            foreach (ManagedStructInstance restrictedTitle in rawFormat["_restrictedTitleIds"]["_entries"])
+            {
+                uint titleId = (uint)restrictedTitle["key"];
+                uint max = (uint)restrictedTitle["value"]["Max"];
+                restrictedTitles.Add(new(titleId, new Quota(max)));
+            }
+        }
+
+        return new FormatData
+        (
+            NameKey: name,
+            LegalSets: legalSets.ToFrozenSet(),
+            BannedTitleIds: bannedTitles.ToFrozenSet(),
+            RestrictedTitleIds: restrictedTitles.ToFrozenDictionary(),
+            BannedAsCommanderTitles: bannedAsCommander.ToFrozenSet(),
+            LegalTitleIds: legalTitles.ToFrozenSet()
+        );
+    }
+
+    public async Task<ImmutableArray<FormatData>> GetFormatDataAsync()
     {
         object[] rawFormats = assemblyImageCore["WrapperController"]
             ["<Instance>k__BackingField"]
             ["FormatManager"]
             ["_formats"]
             ["_items"];
-        List<FormatData> result = [];
+        List<Task<FormatData>> resultTasks = [];
         foreach (ManagedClassInstance rawFormat in rawFormats.Cast<ManagedClassInstance>())
         {
             if (rawFormat == null)
@@ -232,31 +261,10 @@ public class MtgArenaConnect : IMtgArenaConnect
             if (!formatKeys.Contains(name))
                 continue;
 
-            List<string> legalSets = GatherValuesFromSlots<string>(rawFormat["_legalSets"]);
-            List<uint> legalTitles = GatherValuesFromSlots<uint>(rawFormat["_legalTitleIds"]);
-            List<uint> bannedTitles = GatherValuesFromSlots<uint>(rawFormat["_bannedTitleIds"]);
-            List<uint> bannedAsCommander = GatherValuesFromSlots<uint>(rawFormat["_bannedAsCommanders"]);
-            List<KeyValuePair<uint, Quota>> restrictedTitles = [];
-            if (rawFormat["_restrictedTitleIds"] is not null && rawFormat["_restrictedTitleIds"]["_entries"] is not null)
-            {
-                foreach (ManagedStructInstance restrictedTitle in rawFormat["_restrictedTitleIds"]["_entries"])
-                {
-                    uint titleId = (uint)restrictedTitle["key"];
-                    uint max = (uint)restrictedTitle["value"]["Max"];
-                    restrictedTitles.Add(new(titleId, new Quota(max)));
-                }
-            }
-            result.Add(new FormatData
-            (
-                NameKey: name,
-                LegalSets: legalSets.ToFrozenSet(),
-                BannedTitleIds: bannedTitles.ToFrozenSet(),
-                RestrictedTitleIds: restrictedTitles.ToFrozenDictionary(),
-                BannedAsCommanderTitles: bannedAsCommander.ToFrozenSet(),
-                LegalTitleIds: legalTitles.ToFrozenSet()
-            ));
+            resultTasks.Add(Task.Run(() => GetFormatData(name, rawFormat)));
         }
-        return result.ToImmutableArray();
+
+        return [..await Task.WhenAll(resultTasks)];
     }
 
     public string GetDataDirPath()

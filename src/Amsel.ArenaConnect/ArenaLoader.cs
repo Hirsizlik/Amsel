@@ -103,7 +103,7 @@ public sealed class ArenaLoader(AmselSettings settings)
         CardsLoadedTs = DateTime.Now;
 
         var formatLocalizationDb = ldb.GetEnglishFormatLocalization();
-        FormatInfo = connect.GetFormatData()
+        FormatInfo = (await connect.GetFormatDataAsync())
             .Select(f => {
                 formatLocalizationDb.TryGetValue(f.NameKey, out var name);
                 return new FormatInformation(f, name ?? f.NameKey);
