@@ -12,6 +12,9 @@ namespace Amsel.ArenaConnect;
 
 public class MtgArenaConnect : IMtgArenaConnect
 {
+    private static readonly FrozenSet<string> formatKeys = FrozenSet.Create(["Standard", "Historic", "HistoricBrawl",
+        "Brawl", "HistoricBrawlRanked", "Explorer", "Alchemy", "Timeless", "HistoricPauper", "HistoricArtisan"]);
+
     private readonly Process mtgaProcess;
     private readonly IAssemblyImage assemblyImageCore;
     private readonly IAssemblyImage assemblyImageSharedClientCore;
@@ -83,7 +86,7 @@ public class MtgArenaConnect : IMtgArenaConnect
         }
 
         var f = new UnityProcessFacade(processFacade, monoLibraryOffsets);
-        
+
         return new AssemblyImageData(
             AssemblyImageFactory.Create(f, "Core"),
             AssemblyImageFactory.Create(f, "SharedClientCore"),
@@ -225,14 +228,10 @@ public class MtgArenaConnect : IMtgArenaConnect
             if (rawFormat == null)
                 continue;
 
-            // skip non evergreen formats (there are a lot due to Midweek Magic and Draft formats)
-            bool evergreen = rawFormat["IsEvergreen"];
-            if (!evergreen)
-                continue;
             string name = rawFormat["_formatName"];
-            // skip Bo3 and Direct Game formats, should be mostly the same as Bo1
-            if (name.StartsWith("Traditional") || name.StartsWith("DirectGame"))
+            if (!formatKeys.Contains(name))
                 continue;
+
             List<string> legalSets = GatherValuesFromSlots<string>(rawFormat["_legalSets"]);
             List<uint> legalTitles = GatherValuesFromSlots<uint>(rawFormat["_legalTitleIds"]);
             List<uint> bannedTitles = GatherValuesFromSlots<uint>(rawFormat["_bannedTitleIds"]);
