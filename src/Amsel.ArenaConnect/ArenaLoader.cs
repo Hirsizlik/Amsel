@@ -104,7 +104,10 @@ public sealed class ArenaLoader(AmselSettings settings)
 
         var formatLocalizationDb = ldb.GetEnglishFormatLocalization();
         FormatInfo = connect.GetFormatData()
-            .Select(f => new FormatInformation(f, formatLocalizationDb[f.NameKey]))
+            .Select(f => {
+                formatLocalizationDb.TryGetValue(f.NameKey, out var name);
+                return new FormatInformation(f, name ?? f.NameKey);
+            })
             .ToImmutableArray();
         SetInformation = MergeIntoSetInformation(Cards, setMetadata, preparedSetLoc);
         OwnedPerTitle = CountOwnedPerTitleId(Cards);
