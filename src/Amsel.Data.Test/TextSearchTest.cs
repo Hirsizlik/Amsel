@@ -262,6 +262,11 @@ public class TextSearchTest
         Assert.That(TextSearch.TryParse("f=Standard", [], o, out TextSearch _), Is.False);
         Assert.That(TextSearch.TryParse("is<banned", [], o, out TextSearch _), Is.False);
         Assert.That(TextSearch.TryParse("is:invalid", [], o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("or q=3", [], o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("r=r or", [], o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("r=r or or q=3", [], o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("()", [], o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("(())", [], o, out TextSearch _), Is.False);
     }
 
     [Test]
@@ -350,10 +355,62 @@ public class TextSearchTest
     {
         ImmutableArray<FormatInformation> format = [new FormatInformation(new FormatData("Ignored", [], [2],
             FrozenDictionary.Create([KeyValuePair.Create<uint, Quota>(5, new Quota(1))]), [4], [1, 5]), "Standard Brawl")];
-        Assert.That(TextSearch.TryParse("\"f=Standard Brawl\"", format, o, out TextSearch _), Is.True);
-        Assert.That(TextSearch.TryParse("\"f=Standard\"", format, o, out TextSearch _), Is.False);
+        Assert.That(TextSearch.TryParse("f=\"Standard Brawl\"", format, o, out TextSearch _), Is.True);
+        Assert.That(TextSearch.TryParse("f=\"Standard\"", format, o, out TextSearch _), Is.False);
         // f=Standard plus "Brawl" in name
         Assert.That(TextSearch.TryParse("f=Standard Brawl", format, o, out TextSearch _), Is.False);
+    }
+
+    [Test]
+    public void TestGroupAll()
+    {
+        Assert.That(TextSearch.TryParse("(My Test)", [], o, out TextSearch ts), Is.True);
+        Assert.That(ts.FilterCard(WithName("My Testing")), Is.True);
+        Assert.That(ts.FilterCard(WithName("Test My")), Is.True);
+        Assert.That(ts.FilterCard(WithName("My")), Is.False);
+    }
+
+    [Test]
+    public void TestGroupAnyName()
+    {
+        Assert.That(TextSearch.TryParse("My or Test", [], o, out TextSearch ts), Is.True);
+        Assert.That(ts.FilterCard(WithName("My Testing")), Is.True);
+        Assert.That(ts.FilterCard(WithName("Test My")), Is.True);
+        Assert.That(ts.FilterCard(WithName("My")), Is.True);
+    }
+
+    [Test]
+    public void TestGroupAny()
+    {
+        Assert.That(TextSearch.TryParse("My or r>r", [], o, out TextSearch tsOr), Is.True);
+        Assert.That(tsOr.FilterCard(WithName("My Testing")), Is.True);
+        Assert.That(tsOr.FilterCard(WithRarity(Rarity.MythicRare)), Is.True);
+
+        Assert.That(tsOr.FilterCard(WithRarity(Rarity.Common)), Is.False);
+
+        // same without or
+        Assert.That(TextSearch.TryParse("My r>r", [], o, out TextSearch tsAnd), Is.True);
+        Assert.That(tsAnd.FilterCard(WithName("My Testing")), Is.False);
+        Assert.That(tsAnd.FilterCard(WithRarity(Rarity.MythicRare)), Is.False);
+    }
+
+    [Test]
+    public void TestGroupMixed()
+    {
+        Assert.That(TextSearch.TryParse("(My (r=r or q=3) Test)", [], o, out TextSearch ts), Is.True);
+        // name must contain "my" and "test", and either be rare or own three copies
+        Assert.That(ts.FilterCard(
+            new CardStats(new CardInfo(0, "Test My", "", "", 0, null, Rarity.Rare, true, 3, []), 0, true)),
+            Is.True);
+        Assert.That(ts.FilterCard(
+            new CardStats(new CardInfo(0, "Test My", "", "", 0, null, Rarity.MythicRare, true, 3, []), 3, true)),
+            Is.True);
+        Assert.That(ts.FilterCard(
+            new CardStats(new CardInfo(0, "My", "", "", 0, null, Rarity.Rare, true, 3, []), 3, true)),
+            Is.False);
+        Assert.That(ts.FilterCard(
+            new CardStats(new CardInfo(0, "My Test", "", "", 0, null, Rarity.MythicRare, true, 3, []), 0, true)),
+            Is.False);
     }
 
     [Test]

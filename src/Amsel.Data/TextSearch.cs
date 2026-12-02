@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Text;
 using System.Text.RegularExpressions;
 using Amsel.Data.TextSearchFilter;
+using Amsel.Data.TextSearchFilter.Placeholder;
 
 namespace Amsel.Data;
 
@@ -52,11 +53,26 @@ public partial class TextSearch
         out TextSearch textSearch)
     {
         List<ICardFilter> filter = [];
+        int currentParanthesesLevel = 0;
         foreach (string token in tokens)
         {
-            if (!GenericPattern.IsMatch(token))
+            if (token == "(")
             {
-                filter.Add(new NameFilter(token));
+                filter.Add(new ParanthesesPlaceholderFilter(ParanthesesKind.Start, currentParanthesesLevel));
+                currentParanthesesLevel++;
+            }
+            else if (token == ")")
+            {
+                currentParanthesesLevel--;
+                filter.Add(new ParanthesesPlaceholderFilter(ParanthesesKind.End, currentParanthesesLevel));
+            }
+            else if (token.Equals("OR", StringComparison.OrdinalIgnoreCase))
+            {
+                filter.Add(new OrPlaceholderFilter());
+            }
+            else if (!GenericPattern.IsMatch(token))
+            {
+                filter.Add(new NameFilter(token.Trim('"')));
             }
             else if (RarityPattern.Match(token) is { Success: true } rarityMatch)
             {
@@ -88,11 +104,11 @@ public partial class TextSearch
             }
             else if (FormatPattern.Match(token) is { Success: true } formatMatch)
             {
-                FormatFilterType type = Enum.TryParse<FormatFilterType>(formatMatch.Groups[1].Value, true, out var result) 
+                FormatFilterType type = Enum.TryParse<FormatFilterType>(formatMatch.Groups[1].Value, true, out var result)
                     ? result
                     : FormatFilterType.Any;
                 var op = FilterOperatorExtension.FromString(formatMatch.Groups[2].Value);
-                string formatName = formatMatch.Groups[3].Value;
+                string formatName = formatMatch.Groups[3].Value.Trim('"');
                 FormatInformation? format = formatInformation
                     .FirstOrDefault(f => f.Name.Equals(formatName, StringComparison.OrdinalIgnoreCase));
                 if (format == null)
@@ -102,7 +118,7 @@ public partial class TextSearch
                 }
                 filter.Add(new FormatFilter(format, op, type));
             }
-            else if (IsPattern.Match(token) is { Success: true} isMatch)
+            else if (IsPattern.Match(token) is { Success: true } isMatch)
             {
                 var op = FilterOperatorExtension.FromString(isMatch.Groups[1].Value);
                 var type = Enum.Parse<IsFilterType>(isMatch.Groups[2].Value, true);
@@ -114,7 +130,74 @@ public partial class TextSearch
                 return false;
             }
         }
+
+        if (!ReplacePlaceholderFilter(filter))
+        {
+            textSearch = new TextSearch([]);
+            return false;
+        }
+
+        if (filter.Any(f => f is IPlaceholderFilter))
+        {
+            textSearch = new TextSearch([]);
+            Console.Error.WriteLine($"Search \"{string.Join(' ', tokens)}\" contains PlaceholderFilter");
+            return false;
+        }
+
         textSearch = new TextSearch(filter);
+        return true;
+    }
+
+    private static bool ReplacePlaceholderFilter(List<ICardFilter> filter)
+    {
+        for (int i = 0; i < filter.Count; ++i)
+        {
+            if (filter[i] is ParanthesesPlaceholderFilter {Kind: ParanthesesKind.Start} ps)
+            {
+                List<ICardFilter> subfilter = [];
+                int endIndex = -1;
+                for (int j = i+1; j < filter.Count; ++j)
+                {
+                    if (filter[j] is ParanthesesPlaceholderFilter {Kind: ParanthesesKind.End} pe
+                        && pe.Level == ps.Level)
+                    {
+                        endIndex = j;
+                    } else
+                    {
+                        subfilter.Add(filter[j]);
+                    }
+                }
+                if (subfilter.Count == 0)
+                    return false;
+
+                if (!ReplacePlaceholderFilter(subfilter))
+                    return false;
+                filter[i] = new GroupFilter(subfilter, GroupOperator.All);
+                filter.RemoveRange(i + 1, endIndex - i);
+                --i;
+            }
+        }
+
+        for (int i = 0; i < filter.Count; ++i)
+        {
+            if (filter[i] is OrPlaceholderFilter)
+            {
+                // disallow "or" at start or end of chain
+                if (i == 0 || i+1 == filter.Count)
+                    return false;
+
+                var l = filter[i-1];
+                var r = filter[i+1];
+                // disallow "or" placeholder to the right (not possible to the left)
+                if (r is OrPlaceholderFilter)
+                    return false;
+
+                filter[i] = new GroupFilter(new([filter[i-1], filter[i+1]]), GroupOperator.Any);
+                filter.Remove(l);
+                filter.Remove(r);
+                --i;
+            }
+        }
         return true;
     }
 
@@ -122,6 +205,7 @@ public partial class TextSearch
     {
         StringBuilder currentWord = new();
         bool inQuotes = false;
+        int inParanthesesLevel = 0;
         List<string> words = [];
         void AddCurrentWord()
         {
@@ -133,38 +217,40 @@ public partial class TextSearch
         }
         foreach (char c in raw)
         {
-            if (!inQuotes)
+
+            if (c == '"')
             {
-                if (c == '"')
-                {
-                    inQuotes = true;
-                    AddCurrentWord();
-                }
-                else if (c == ' ')
-                {
-                    AddCurrentWord();
-                }
-                else
-                {
-                    currentWord.Append(c);
-                }
+                inQuotes = !inQuotes;
+                currentWord.Append(c);
             }
-            else if (inQuotes)
+            else if (c == '(' && !inQuotes)
             {
-                if (c == '"')
-                {
-                    inQuotes = false;
-                    AddCurrentWord();
-                }
-                else
-                {
-                    currentWord.Append(c);
-                }
+                AddCurrentWord();
+                inParanthesesLevel++;
+                currentWord.Append(c);
+                AddCurrentWord();
+            }
+            else if (c == ')' && !inQuotes)
+            {
+                if (inParanthesesLevel == 0)
+                    return [];
+                AddCurrentWord();
+                inParanthesesLevel--;
+                currentWord.Append(c);
+                AddCurrentWord();
+            }
+            else if (c == ' ' && !inQuotes)
+            {
+                AddCurrentWord();
+            }
+            else
+            {
+                currentWord.Append(c);
             }
         }
-        if (inQuotes)
+        if (inQuotes || inParanthesesLevel != 0)
         {
-            // missing closing "
+            // missing closing " or missing parantheses
             return [];
         }
         AddCurrentWord(); // the last word if not already added
