@@ -489,4 +489,35 @@ public class TextSearchTest
                 Is.True);
         }
     }
+
+    [Test]
+    public void TestSet()
+    {
+        Assert.That(TextSearch.TryParse("s=WOE", [], o, out TextSearch tsAny), Is.True);
+        Assert.That(TextSearch.TryParse("e=WOE", [], o, out TextSearch tsExpansion), Is.True);
+        Assert.That(TextSearch.TryParse("drs=CUBE", [], o, out TextSearch tsDigitalReleaseSet), Is.True);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(tsAny.FilterCard(
+                new CardStats(new CardInfo(0, "", "WOE", "CUBE-52.60", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.True);
+            Assert.That(tsExpansion.FilterCard(
+                new CardStats(new CardInfo(0, "", "WOE", "CUBE-52.60", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.True);
+            Assert.That(tsDigitalReleaseSet.FilterCard(
+                new CardStats(new CardInfo(0, "", "WOE", "CUBE-52.60", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.True);
+
+            Assert.That(tsAny.FilterCard(
+                new CardStats(new CardInfo(0, "", "ELD", "CUBE-52.60", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.False);
+            Assert.That(tsExpansion.FilterCard(
+                new CardStats(new CardInfo(0, "", "ELD", "CUBE-52.60", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.False);
+            Assert.That(tsDigitalReleaseSet.FilterCard(
+                new CardStats(new CardInfo(0, "", "WOE", "AHA1", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.False);
+        }
+    }
 }

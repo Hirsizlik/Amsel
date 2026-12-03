@@ -23,6 +23,9 @@ public partial class TextSearch
     private static partial Regex FormatPattern { get; }
     [GeneratedRegex("^IS(=|:|!=)(COLLECTIBLE|BANNED)$", RegexOptions.IgnoreCase)]
     private static partial Regex IsPattern { get; }
+    [GeneratedRegex("^(S|E|DRS)(=|:|!=)(.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex SetPattern { get; }
+
 
     public static bool TryParse(
         string raw,
@@ -123,6 +126,19 @@ public partial class TextSearch
                 var op = FilterOperatorExtension.FromString(isMatch.Groups[1].Value);
                 var type = Enum.Parse<IsFilterType>(isMatch.Groups[2].Value, true);
                 filter.Add(new IsFilter(type, op, formatInformation));
+            }
+            else if (SetPattern.Match(token) is { Success: true } setMatch)
+            {
+                SetKind kind = setMatch.Groups[1].Value.ToUpperInvariant() switch
+                {
+                    "S" => SetKind.Any,
+                    "E" => SetKind.Expansion,
+                    "DRS" => SetKind.DigitalReleaseSet,
+                    _ => throw new ArgumentException("Invalid SetKind")
+                };
+                var op = FilterOperatorExtension.FromString(setMatch.Groups[2].Value);
+                string setCode = setMatch.Groups[3].Value.Trim('"');
+                filter.Add(new SetFilter(setCode, op, kind));
             }
             else
             {
