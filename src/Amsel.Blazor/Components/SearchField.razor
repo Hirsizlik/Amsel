@@ -7,7 +7,9 @@
     Search cards by...
     <ul>
         <li>
-            Name, e.g. <code>"bolt"</code> for Lightning Bolt, Boltwave, ...
+            Name, e.g. <code>"bolt"</code> for Lightning Bolt, Boltwave, etc.
+            Use quotes for spaces, e.g. <code>"of Healing"</code> for
+            "Potion of Healing" and "Elrond, Master of Healing", but not "Ioreth of the Healing House".
         </li>
         <li>
             Owned with
@@ -24,12 +26,21 @@
             Format inclusion with <code>(f|legal|banned) &lt;:, =, !=&gt; &lt;format name&gt;</code>,
             e.g. <code>f=Standard</code> for all cards in Standard,
             <code>legal=Standard</code> for all legal cards and <code>banned=Standard</code> for all cards
-            banned in Standard.
+            banned in Standard. Use quotes for multi word formats, like <code>f="Standard Brawl"</code>.
         </li>
         <li>
             Collectibility and Banned in any format with <code>is &lt;:, =, !=&gt; (collectible | banned)</code>,
             e.g. <code>is:banned</code> for all cards banned or restricted in any format,
             and <code>is!=collectible</code> for all noncollectible cards.
+        </li>
+        <li>
+            Sets with <code>(s|e|drs) &lt;:, =, !=&gt; &lt;set code&gt;</code>.
+            Use e for (regular) expansions, drs for digital release sets and s for any set.
+            E.g. <code>drs:CUBE</code> for every Powered Cube card.
+        </li>
+        <li>
+            Filter can be combined with "or" and grouped with parantheses, e.g. <code>(q=4 r=R) or r=M</code>
+            for all rare cards you own 4 copies and all mythic cards (of any quantity)
         </li>
     </ul>
     <button popovertarget="search-help-modal" popovertargetaction="hide">Close</button>
