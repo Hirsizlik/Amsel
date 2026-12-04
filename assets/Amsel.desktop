@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Amsel
+Exec=Amsel.Avalonia
+Type=Application
+Icon=Amsel
+Terminal=false
+Categories=Game;
+GenericName=MTG Arena Collection Manager
