@@ -28,6 +28,10 @@ jobs:
       run: |
         cd src/Amsel.Data.Test
         dotnet test
+    - name: Add assets
+      run: |
+        cp assets/Amsel.desktop assets/Amsel.svg assets/install-desktop.sh Amsel-linux-x64
+        chmod +x Amsel-linux-x64/install-desktop.sh
     - name: Create archives
       run: |
         tar -cf Amsel-linux-x64.tar.xz Amsel-linux-x64/*
