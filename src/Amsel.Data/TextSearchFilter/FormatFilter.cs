@@ -7,7 +7,8 @@ internal enum FormatFilterType
     Banned
 }
 
-internal class FormatFilter(FormatInformation format, FilterOperator op, FormatFilterType type) : ICardFilter
+internal class FormatFilter(FormatInformation format, FilterOperator op, FormatFilterType type)
+    : ICardFilter, ISetFilter
 {
     private readonly FormatInformation format = format;
     private readonly FilterOperator op = op;
@@ -27,6 +28,15 @@ internal class FormatFilter(FormatInformation format, FilterOperator op, FormatF
             FormatFilterType.Banned => op.Apply(banned),
             _ => throw new ArgumentException("Invalid FormatFilterType")
         };
+    }
+
+    public bool Apply(SetInformation s)
+    {
+        if (type == FormatFilterType.Banned)
+        {
+            throw new ArgumentException("Sets cannot be banned");
+        }
+        return op.Apply(format.Data.LegalSets.Contains(s.Code));
     }
 
     public override bool Equals(object? other)

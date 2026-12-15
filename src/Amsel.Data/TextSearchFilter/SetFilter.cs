@@ -4,11 +4,10 @@ internal enum SetKind
 {
     Any,
     Expansion,
-    DigitalReleaseSet,
-    Name,
+    DigitalReleaseSet
 } 
 
-internal class SetFilter(string code, FilterOperator op, SetKind kind) : ICardFilter
+internal class SetFilter(string code, FilterOperator op, SetKind kind) : ICardFilter, ISetFilter
 {
     private readonly string code = code.ToUpperInvariant();
     private readonly FilterOperator op = op;
@@ -24,6 +23,15 @@ internal class SetFilter(string code, FilterOperator op, SetKind kind) : ICardFi
             SetKind.DigitalReleaseSet => c.Info.DigitalReleaseSet.Contains(code, StringComparison.OrdinalIgnoreCase),
             _ => throw new ArgumentException("Invalid SetKind")
         });
+    }
+
+    public bool Apply(SetInformation s)
+    {
+        if (kind != SetKind.Any)
+        {
+            throw new ArgumentException("SetKind.Any must be used for SetInformations");
+        }
+        return s.Code.Contains(code, StringComparison.OrdinalIgnoreCase);
     }
 
     public override bool Equals(object? obj)
