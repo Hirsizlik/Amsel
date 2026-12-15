@@ -6,23 +6,33 @@ internal enum GroupOperator
     All,
 }
 
-internal class GroupFilter(List<ICardFilter> filter, GroupOperator op) : ICardFilter
+internal class GroupFilter<T>(List<T> filter, GroupOperator op) : ICardFilter, ISetFilter
 {
-    public List<ICardFilter> Filter {get; init; } = filter;
+    public List<T> Filter {get; init; } = filter;
 
     public bool Apply(CardStats s)
     {
         return op switch
         {
-            GroupOperator.Any => Filter.Any(f => f.Apply(s)),
-            GroupOperator.All => Filter.All(f => f.Apply(s)),
+            GroupOperator.Any => Filter.Cast<ICardFilter>().Any(f => f.Apply(s)),
+            GroupOperator.All => Filter.Cast<ICardFilter>().All(f => f.Apply(s)),
+            _ => throw new ArgumentException("Invalid op")
+        };
+    }
+
+    public bool Apply(SetInformation s)
+    {
+        return op switch
+        {
+            GroupOperator.Any => Filter.Cast<ISetFilter>().Any(f => f.Apply(s)),
+            GroupOperator.All => Filter.Cast<ISetFilter>().All(f => f.Apply(s)),
             _ => throw new ArgumentException("Invalid op")
         };
     }
 
     public override bool Equals(object? other)
     {
-        if (other is not GroupFilter fOther)
+        if (other is not GroupFilter<T> fOther)
         {
             return false;
         }

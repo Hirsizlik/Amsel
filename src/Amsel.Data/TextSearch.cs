@@ -188,7 +188,7 @@ public partial class TextSearch
 
                 if (!ReplacePlaceholderFilter(subfilter))
                     return false;
-                filter[i] = new GroupFilter(subfilter, GroupOperator.All);
+                filter[i] = new GroupFilter<ICardFilter>(subfilter, GroupOperator.All);
                 filter.RemoveRange(i + 1, endIndex - i);
                 --i;
             }
@@ -208,7 +208,7 @@ public partial class TextSearch
                 if (r is OrPlaceholderFilter)
                     return false;
 
-                filter[i] = new GroupFilter(new([filter[i-1], filter[i+1]]), GroupOperator.Any);
+                filter[i] = new GroupFilter<ICardFilter>(new([filter[i-1], filter[i+1]]), GroupOperator.Any);
                 filter.Remove(l);
                 filter.Remove(r);
                 --i;
