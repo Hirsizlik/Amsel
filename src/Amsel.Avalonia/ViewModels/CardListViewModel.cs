@@ -1,6 +1,7 @@
 using Amsel.ArenaConnect;
 using Amsel.Avalonia.Models;
 using Amsel.Data;
+using Amsel.Data.TextSearchFilter;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
@@ -15,7 +16,7 @@ public partial class CardListViewModel : ViewModelBase
     private readonly MtgArenaAssetsFactory arenaAssetsFactory;
 
     private IMtgArenaAssets? arenaAssets;
-    private TextSearch textSearch = TextSearch.Empty();
+    private ICardFilter textSearch = ICardFilter.Empty;
 
     [ObservableProperty]
     public partial DecoratedSetInformation SetWithSymbol { get; set; } = DecoratedSetInformation.Empty;
@@ -51,16 +52,7 @@ public partial class CardListViewModel : ViewModelBase
 
     public void OnSearch()
     {
-        if (TextSearch.TryParse(Search, loader.FormatInfo, loader.OwnedPerTitle, out var result))
-        {
-            SearchError = false;
-            textSearch = result;
-        }
-        else
-        {
-            SearchError = true;
-            textSearch = TextSearch.Empty();
-        }
+        SearchError = !TextSearch.TryParse(Search, loader.FormatInfo, loader.OwnedPerTitle, out textSearch);
         Cards = FilterCards();
     }
 
@@ -92,7 +84,7 @@ public partial class CardListViewModel : ViewModelBase
                 .Where(c => c.Info.ExpansionCode == code || c.Info.DigitalReleaseSet == code);
         }
 
-        cardsEnumerable = cardsEnumerable.Where(textSearch.FilterCard);
+        cardsEnumerable = cardsEnumerable.Where(textSearch.Apply);
 
         return cardsEnumerable.Select(c => new DecoratedCardStats(
                 c,

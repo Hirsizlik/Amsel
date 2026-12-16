@@ -6,10 +6,8 @@ using Amsel.Data.TextSearchFilter.Placeholder;
 
 namespace Amsel.Data;
 
-public partial class TextSearch
+public static partial class TextSearch
 {
-    private readonly FrozenSet<ICardFilter> filter;
-
     [GeneratedRegex("^\\w+(<|<=|>|>=|=|:|!=)(.+)$")]
     private static partial Regex GenericPattern { get; }
     [GeneratedRegex("^R(<|<=|>|>=|=|:|!=)([LCURM])$", RegexOptions.IgnoreCase)]
@@ -25,34 +23,33 @@ public partial class TextSearch
     [GeneratedRegex("^(S|E|DRS)(=|:|!=)(.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex SetPattern { get; }
 
-
     public static bool TryParse(
         string raw,
         ImmutableArray<FormatInformation> formatInformation,
         FrozenDictionary<uint, int> ownedByTitle,
-        out TextSearch result)
+        out ICardFilter resultFilter)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
             // empty search string is fine...
-            result = new TextSearch([]);
+            resultFilter = new EmptyFilter();
             return true;
         }
         List<string> tokens = TextSearchTokenizer.Tokenize(raw);
         if (tokens.Count == 0)
         {
             // ...but having no tokens after parsing is not
-            result = new TextSearch([]);
+            resultFilter = new EmptyFilter();
             return false;
         }
-        return TryParseOptions(tokens, formatInformation, ownedByTitle, out result);
+        return TryParseOptions(tokens, formatInformation, ownedByTitle, out resultFilter);
     }
 
     private static bool TryParseOptions(
         List<string> tokens,
         ImmutableArray<FormatInformation> formatInformation,
         FrozenDictionary<uint, int> ownedByTitle,
-        out TextSearch textSearch)
+        out ICardFilter resultFilter)
     {
         List<ICardFilter> filter = [];
         int currentParanthesesLevel = 0;
@@ -115,7 +112,7 @@ public partial class TextSearch
                     .FirstOrDefault(f => f.Name.Equals(formatName, StringComparison.OrdinalIgnoreCase));
                 if (format == null)
                 {
-                    textSearch = new TextSearch([]);
+                    resultFilter = new EmptyFilter();
                     return false;
                 }
                 filter.Add(new FormatFilter(format, op, type));
@@ -141,25 +138,31 @@ public partial class TextSearch
             }
             else
             {
-                textSearch = new TextSearch([]);
+                resultFilter = new EmptyFilter();
                 return false;
             }
         }
 
         if (!ReplacePlaceholderFilter(filter))
         {
-            textSearch = new TextSearch([]);
+            resultFilter = new EmptyFilter();
             return false;
         }
 
         if (filter.Any(f => f is IPlaceholderFilter))
         {
-            textSearch = new TextSearch([]);
+            resultFilter = new EmptyFilter();
             Console.Error.WriteLine($"Search \"{string.Join(' ', tokens)}\" contains PlaceholderFilter");
             return false;
         }
 
-        textSearch = new TextSearch(filter);
+        if (filter.Count == 1)
+        {
+            resultFilter = filter[0];
+        } else
+        {
+            resultFilter = new GroupFilter<ICardFilter>(filter, GroupOperator.All);
+        }
         return true;
     }
 
@@ -214,44 +217,5 @@ public partial class TextSearch
             }
         }
         return true;
-    }
-
-    public static TextSearch Empty()
-    {
-        return new TextSearch([]);
-    }
-
-    private TextSearch(IEnumerable<ICardFilter> filter)
-    {
-        this.filter = filter.ToFrozenSet();
-    }
-
-    public bool FilterCard(CardStats card)
-    {
-        bool result = true;
-        foreach (var f in filter)
-        {
-            result &= f.Apply(card);
-        }
-        return result;
-    }
-
-    public override bool Equals(object? obj)
-    {
-        if (obj is not TextSearch tObj)
-        {
-            return false;
-        }
-        return filter.SetEquals(tObj.filter);
-    }
-
-    public override int GetHashCode()
-    {
-        HashCode hc = new();
-        foreach (var f in filter)
-        {
-            hc.Add(f);
-        }
-        return hc.ToHashCode();
     }
 }

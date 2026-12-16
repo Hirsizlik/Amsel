@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Amsel.Data.TextSearchFilter;
 
 internal enum GroupOperator
@@ -8,7 +10,7 @@ internal enum GroupOperator
 
 internal class GroupFilter<T>(List<T> filter, GroupOperator op) : ICardFilter, ISetFilter
 {
-    public List<T> Filter {get; init; } = filter;
+    public FrozenSet<T> Filter { get; init; } = filter.ToFrozenSet();
 
     public bool Apply(CardStats s)
     {
@@ -37,7 +39,7 @@ internal class GroupFilter<T>(List<T> filter, GroupOperator op) : ICardFilter, I
             return false;
         }
 
-        return Filter.SequenceEqual(fOther.Filter);
+        return Filter.SetEquals(fOther.Filter);
     }
 
     public override int GetHashCode()

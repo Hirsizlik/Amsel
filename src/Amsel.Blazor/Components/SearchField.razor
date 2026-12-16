@@ -1,3 +1,4 @@
+@using Amsel.Data.TextSearchFilter
 @inject ArenaLoader state
 
 <input type="text" placeholder="Search..." @bind-value="text" @onkeyup="OnKeyUp" class=@(ok ? "" : "search-error")>
@@ -51,7 +52,7 @@
     private string text = "";
     private bool ok = true;
     [Parameter]
-    public required TextSearch Value
+    public required ICardFilter Value
     {
         get; set
         {
@@ -64,13 +65,13 @@
     }
 
     [Parameter]
-    public EventCallback<TextSearch> ValueChanged { get; set; }
+    public EventCallback<ICardFilter> ValueChanged { get; set; }
 
     private void OnKeyUp(KeyboardEventArgs e)
     {
         if (e.Code == "Enter")
         {
-            if (ok = TextSearch.TryParse(text, state.FormatInfo, out TextSearch t))
+            if (ok = TextSearch.TryParse(text, state.FormatInfo, state.OwnedPerTitle, out ICardFilter t))
             {
                 Value = t;
             }
