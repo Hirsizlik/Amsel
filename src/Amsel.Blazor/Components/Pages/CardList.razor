@@ -4,6 +4,7 @@
 @inject ArenaLoader state
 
 @using System.Collections.Immutable;
+@using Amsel.Data.TextSearchFilter
 
 <PageTitle>Card list</PageTitle>
 
@@ -101,7 +102,7 @@ else
     private ImmutableArray<string> digitalReleaseCodes = [];
     private string? expansionFilter;
     private string? digitalReleaseFilter;
-    private TextSearch textSearch = TextSearch.Empty();
+    private ICardFilter textSearch = ICardFilter.Empty;
     private ImmutableArray<CardStats> filteredCards = [];
     private Virtualize<CardStats>? CardStatsContainer { get; set; }
     [Parameter]
@@ -228,7 +229,7 @@ else
     {
         var filteredCardsEnumerable = state.Cards.Where(c =>
         {
-            if (!textSearch.FilterCard(c))
+            if (!textSearch.Apply(c))
             {
                 return false;
             }
