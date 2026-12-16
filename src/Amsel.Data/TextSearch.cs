@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
-using System.Text;
 using System.Text.RegularExpressions;
 using Amsel.Data.TextSearchFilter;
 using Amsel.Data.TextSearchFilter.Placeholder;
@@ -39,7 +38,7 @@ public partial class TextSearch
             result = new TextSearch([]);
             return true;
         }
-        List<string> tokens = Tokenize(raw);
+        List<string> tokens = TextSearchTokenizer.Tokenize(raw);
         if (tokens.Count == 0)
         {
             // ...but having no tokens after parsing is not
@@ -215,62 +214,6 @@ public partial class TextSearch
             }
         }
         return true;
-    }
-
-    private static List<string> Tokenize(string raw)
-    {
-        StringBuilder currentWord = new();
-        bool inQuotes = false;
-        int inParanthesesLevel = 0;
-        List<string> words = [];
-        void AddCurrentWord()
-        {
-            if (currentWord.Length > 0)
-            {
-                words.Add(currentWord.ToString());
-                currentWord.Clear();
-            }
-        }
-        foreach (char c in raw)
-        {
-
-            if (c == '"')
-            {
-                inQuotes = !inQuotes;
-                currentWord.Append(c);
-            }
-            else if (c == '(' && !inQuotes)
-            {
-                AddCurrentWord();
-                inParanthesesLevel++;
-                currentWord.Append(c);
-                AddCurrentWord();
-            }
-            else if (c == ')' && !inQuotes)
-            {
-                if (inParanthesesLevel == 0)
-                    return [];
-                AddCurrentWord();
-                inParanthesesLevel--;
-                currentWord.Append(c);
-                AddCurrentWord();
-            }
-            else if (c == ' ' && !inQuotes)
-            {
-                AddCurrentWord();
-            }
-            else
-            {
-                currentWord.Append(c);
-            }
-        }
-        if (inQuotes || inParanthesesLevel != 0)
-        {
-            // missing closing " or missing parantheses
-            return [];
-        }
-        AddCurrentWord(); // the last word if not already added
-        return words;
     }
 
     public static TextSearch Empty()
