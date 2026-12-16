@@ -52,7 +52,7 @@ public partial class CardListViewModel : ViewModelBase
 
     public void OnSearch()
     {
-        SearchError = !TextSearch.TryParse(Search, loader.FormatInfo, loader.OwnedPerTitle, out textSearch);
+        SearchError = !TextSearch.TryParseCardSearch(Search, loader.FormatInfo, loader.OwnedPerTitle, out textSearch);
         Cards = FilterCards();
     }
 

@@ -71,7 +71,7 @@
     {
         if (e.Code == "Enter")
         {
-            if (ok = TextSearch.TryParse(text, state.FormatInfo, state.OwnedPerTitle, out ICardFilter t))
+            if (ok = TextSearch.TryParseCardSearch(text, state.FormatInfo, state.OwnedPerTitle, out ICardFilter t))
             {
                 Value = t;
             }

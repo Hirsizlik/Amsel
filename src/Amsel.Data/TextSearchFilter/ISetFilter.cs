@@ -1,7 +1,9 @@
 namespace Amsel.Data.TextSearchFilter;
 
-internal interface ISetFilter
+public interface ISetFilter
 {
     bool Apply(SetInformation s);
     // also must implement Equals
+
+    static ISetFilter Empty { get; } = new EmptyFilter();
 }
