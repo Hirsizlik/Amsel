@@ -9,9 +9,14 @@ public class TextSearchTest
 
     private static readonly FrozenDictionary<uint, int> o = FrozenDictionary.Create<uint, int>([]);
 
-    private static CardStats WithName(string name)
+    private static CardStats CardWithName(string name)
     {
         return new CardStats(new CardInfo(0, name, "", "", 0, null, Rarity.Unknown, true, 0, []), 0, true);
+    }
+
+    private static SetInformation SetWithName(string name, string code="")
+    {
+        return new SetInformation(new SetStatistic(), null, code, name);
     }
 
     private static CardStats WithRarity(Rarity rarity)
@@ -25,23 +30,35 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestNameSingleWord()
+    public void TestCardNameSingleWord()
     {
-        Assert.That(TextSearch.TryParse("Test", [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("Test", [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ts.Apply(WithName("my little test")), Is.True);
-            Assert.That(ts.Apply(WithName("MY BIG TEST")), Is.True);
-            Assert.That(ts.Apply(WithName("nope no te_st")), Is.False);
+            Assert.That(ts.Apply(CardWithName("my little test")), Is.True);
+            Assert.That(ts.Apply(CardWithName("MY BIG TEST")), Is.True);
+            Assert.That(ts.Apply(CardWithName("nope no te_st")), Is.False);
         }
     }
 
     [Test]
-    public void TestNameWithColon()
+    public void TestSetNameSingleWord()
     {
-        Assert.That(TextSearch.TryParse("Protection:", [], o, out ICardFilter ts1), Is.True);
-        Assert.That(TextSearch.TryParse(":", [], o, out ICardFilter ts2), Is.True);
-        var c = WithName("Circle of Protection: Black");
+        Assert.That(TextSearch.TryParseSetSearch("Test", [], out ISetFilter ts), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ts.Apply(SetWithName("my little test")), Is.True);
+            Assert.That(ts.Apply(SetWithName("MY BIG TEST")), Is.True);
+            Assert.That(ts.Apply(SetWithName("nope no te_st")), Is.False);
+        }
+    }
+
+    [Test]
+    public void TestCardNameWithColon()
+    {
+        Assert.That(TextSearch.TryParseCardSearch("Protection:", [], o, out ICardFilter ts1), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch(":", [], o, out ICardFilter ts2), Is.True);
+        var c = CardWithName("Circle of Protection: Black");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(ts1.Apply(c), Is.True);
@@ -50,38 +67,51 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestNameInQuotes()
+    public void TestCardNameInQuotes()
     {
-        Assert.That(TextSearch.TryParse("\"My Test\"", [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("\"My Test\"", [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ts.Apply(WithName("my test")), Is.True);
-            Assert.That(ts.Apply(WithName("my other test")), Is.False);
-            Assert.That(ts.Apply(WithName("my testing")), Is.True);
+            Assert.That(ts.Apply(CardWithName("my test")), Is.True);
+            Assert.That(ts.Apply(CardWithName("my other test")), Is.False);
+            Assert.That(ts.Apply(CardWithName("my testing")), Is.True);
         }
     }
 
     [Test]
     public void TestNameBrokenQuotes()
     {
-        Assert.That(TextSearch.TryParse("\"My Test", [], o, out ICardFilter ts), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("\"My Test", [], o, out ICardFilter ts), Is.False);
+        Assert.That(TextSearch.TryParseSetSearch("\"My Test", [], out ISetFilter ts2), Is.False);
     }
 
     [Test]
-    public void TestNameMultipeWords()
+    public void TestCardNameMultipeWords()
     {
-        Assert.That(TextSearch.TryParse("My Test", [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("My Test", [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ts.Apply(WithName("my test")), Is.True);
-            Assert.That(ts.Apply(WithName("testing myriads")), Is.True);
-            Assert.That(ts.Apply(WithName("your test")), Is.False);
+            Assert.That(ts.Apply(CardWithName("my test")), Is.True);
+            Assert.That(ts.Apply(CardWithName("testing myriads")), Is.True);
+            Assert.That(ts.Apply(CardWithName("your test")), Is.False);
+        }
+    }
+
+    [Test]
+    public void TestSetNameMultipeWords()
+    {
+        Assert.That(TextSearch.TryParseSetSearch("My Test", [], out ISetFilter ts), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ts.Apply(SetWithName("my test")), Is.True);
+            Assert.That(ts.Apply(SetWithName("testing myriads")), Is.True);
+            Assert.That(ts.Apply(SetWithName("your test")), Is.False);
         }
     }
 
     private static void AssertRarity(string search, IEnumerable<Rarity> hitList)
     {
-        Assert.That(TextSearch.TryParse(search, [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch(search, [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
             foreach (Rarity r in hitList)
@@ -144,7 +174,7 @@ public class TextSearchTest
 
     private static void AssertQuantiy(string search, bool zero, bool two, bool four)
     {
-        Assert.That(TextSearch.TryParse(search, [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch(search, [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(ts.Apply(WithQuantity(0)), zero ? Is.True : Is.False);
@@ -194,8 +224,8 @@ public class TextSearchTest
     public void TestQuantityOverall()
     {
         FrozenDictionary<uint, int> dict = FrozenDictionary.Create(KeyValuePair.Create<uint, int>(100, 8));
-        Assert.That(TextSearch.TryParse("qo>0", [], dict, out ICardFilter t1), Is.True);
-        Assert.That(TextSearch.TryParse("qo<=4", [], dict, out ICardFilter t2), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("qo>0", [], dict, out ICardFilter t1), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("qo<=4", [], dict, out ICardFilter t2), Is.True);
 
         using (Assert.EnterMultipleScope())
         {
@@ -207,9 +237,9 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestComboFilter()
+    public void TestCardComboFilter()
     {
-        Assert.That(TextSearch.TryParse("my r>U q>2 test", [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("my r>U q>2 test", [], o, out ICardFilter ts), Is.True);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(ts.Apply(
@@ -232,15 +262,33 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestEquals()
+    public void TestSetComboFilter()
     {
-        Assume.That(TextSearch.TryParse("my r>U q>2 test", [], o, out ICardFilter tsOrig), Is.True);
-        Assume.That(TextSearch.TryParse("q>2 r>U test my", [], o, out ICardFilter tsOtherOrder), Is.True);
-        Assume.That(TextSearch.TryParse("MY R>U Q>2 TEST", [], o, out ICardFilter tsBlockCase), Is.True);
-        Assume.That(TextSearch.TryParse("q>=2 r>=U myr test", [], o, out ICardFilter tsNotEqual1), Is.True);
-        Assume.That(TextSearch.TryParse("my test", [], o, out ICardFilter tsNotEqual2), Is.True);
-        Assume.That(TextSearch.TryParse("my r>U q>2 test too", [], o, out ICardFilter tsNotEqual3), Is.True);
-        Assume.That(TextSearch.TryParse("", [], o, out ICardFilter tsEmpty), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("Rivals s=rix Ixalan", [], out ISetFilter ts), Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ts.Apply(
+                SetWithName("Ixalan", "XLN")),
+                Is.False);
+            Assert.That(ts.Apply(
+                SetWithName("Rivals of Ixalan", "RIX")),
+                Is.True);
+            Assert.That(ts.Apply(
+                SetWithName("Rivals of Ikoria", "RIX")),
+                Is.False);
+        }
+    }
+
+    [Test]
+    public void TestCardEquals()
+    {
+        Assume.That(TextSearch.TryParseCardSearch("my r>U q>2 test", [], o, out ICardFilter tsOrig), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("q>2 r>U test my", [], o, out ICardFilter tsOtherOrder), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("MY R>U Q>2 TEST", [], o, out ICardFilter tsBlockCase), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("q>=2 r>=U myr test", [], o, out ICardFilter tsNotEqual1), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("my test", [], o, out ICardFilter tsNotEqual2), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("my r>U q>2 test too", [], o, out ICardFilter tsNotEqual3), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("", [], o, out ICardFilter tsEmpty), Is.True);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(tsOrig, Is.EqualTo(tsOtherOrder));
@@ -253,34 +301,44 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestInvalid()
+    public void TestSetEquals()
     {
-        Assert.That(TextSearch.TryParse("x=1", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("xxx:1", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("q:U", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("qq:3", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("r<7", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("f=Standard", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("is<banned", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("is:invalid", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("or q=3", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("r=r or", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("r=r or or q=3", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("()", [], o, out ICardFilter _), Is.False);
-        Assert.That(TextSearch.TryParse("(())", [], o, out ICardFilter _), Is.False);
+        Assume.That(TextSearch.TryParseCardSearch("my s=rix test", [], o, out ICardFilter tsOrig), Is.True);
+        Assume.That(TextSearch.TryParseCardSearch("s=rix test my", [], o, out ICardFilter tsOtherOrder), Is.True);
+        Assert.That(tsOrig, Is.EqualTo(tsOtherOrder));
     }
 
     [Test]
-    public void TestFormat()
+    public void TestInvalid()
+    {
+        Assert.That(TextSearch.TryParseCardSearch("x=1", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("xxx:1", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("q:U", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("qq:3", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("r<7", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("f=Standard", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("is<banned", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("is:invalid", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("or q=3", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("r=r or", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("r=r or or q=3", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("()", [], o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("(())", [], o, out ICardFilter _), Is.False);
+
+        Assert.That(TextSearch.TryParseSetSearch("f=Standard", [], out ISetFilter _), Is.False);
+    }
+
+    [Test]
+    public void TestCardFormat()
     {
         ImmutableArray<FormatInformation> format = [new FormatInformation(new FormatData("Ignored by filter", [], [2],
             FrozenDictionary.Create([KeyValuePair.Create<uint, Quota>(5, new Quota(1))]), [4], [1, 5]), "Format")];
-        Assert.That(TextSearch.TryParse("f=Format", format, o, out ICardFilter tsInFormat), Is.True);
-        Assert.That(TextSearch.TryParse("f!=Format", format, o, out ICardFilter tsNotInFormat), Is.True);
-        Assert.That(TextSearch.TryParse("legal=Format", format, o, out ICardFilter tsLegal), Is.True);
-        Assert.That(TextSearch.TryParse("legal!=Format", format, o, out ICardFilter tsNotLegal), Is.True);
-        Assert.That(TextSearch.TryParse("banned=Format", format, o, out ICardFilter tsBanned), Is.True);
-        Assert.That(TextSearch.TryParse("banned!=Format", format, o, out ICardFilter tsNotBanned), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("f=Format", format, o, out ICardFilter tsInFormat), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("f!=Format", format, o, out ICardFilter tsNotInFormat), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("legal=Format", format, o, out ICardFilter tsLegal), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("legal!=Format", format, o, out ICardFilter tsNotLegal), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("banned=Format", format, o, out ICardFilter tsBanned), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("banned!=Format", format, o, out ICardFilter tsNotBanned), Is.True);
         using (Assert.EnterMultipleScope())
         {
             // legal
@@ -352,53 +410,95 @@ public class TextSearchTest
     }
 
     [Test]
+    public void TestSetFormat()
+    {
+        var ixalanFormat = new FormatInformation(new FormatData("IxalanBlock",
+            ["XLN", "RIX", "LCI"],
+            [],
+            FrozenDictionary.Create<uint, Quota>([]), [], []),
+            "Ixalan Constructed");
+        ImmutableArray<FormatInformation> format = [ixalanFormat];
+        
+        Assert.That(TextSearch.TryParseSetSearch("f=\"Ixalan Constructed\"", format, out ISetFilter tsInFormat), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("f!=\"Ixalan Constructed\"", format, out ISetFilter tsNotInFormat), Is.True);
+
+        using (Assert.EnterMultipleScope())
+        {
+            // legal
+            Assert.That(tsInFormat.Apply(
+                SetWithName("Ixalan", "XLN")),
+                Is.True);
+            Assert.That(tsNotInFormat.Apply(
+                SetWithName("Ixalan", "XLN")),
+                Is.False);
+
+            Assert.That(tsInFormat.Apply(
+                SetWithName("Dominaria", "DAR")),
+                Is.False);
+            Assert.That(tsNotInFormat.Apply(
+                SetWithName("Dominaria", "DAR")),
+                Is.True);
+        }
+    }
+
+    [Test]
     public void TestMultiWordFormat()
     {
         ImmutableArray<FormatInformation> format = [new FormatInformation(new FormatData("Ignored", [], [2],
             FrozenDictionary.Create([KeyValuePair.Create<uint, Quota>(5, new Quota(1))]), [4], [1, 5]), "Standard Brawl")];
-        Assert.That(TextSearch.TryParse("f=\"Standard Brawl\"", format, o, out ICardFilter _), Is.True);
-        Assert.That(TextSearch.TryParse("f=\"Standard\"", format, o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("f=\"Standard Brawl\"", format, o, out ICardFilter _), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("f=\"Standard\"", format, o, out ICardFilter _), Is.False);
         // f=Standard plus "Brawl" in name
-        Assert.That(TextSearch.TryParse("f=Standard Brawl", format, o, out ICardFilter _), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("f=Standard Brawl", format, o, out ICardFilter _), Is.False);
     }
 
     [Test]
     public void TestGroupAll()
     {
-        Assert.That(TextSearch.TryParse("(My Test)", [], o, out ICardFilter ts), Is.True);
-        Assert.That(ts.Apply(WithName("My Testing")), Is.True);
-        Assert.That(ts.Apply(WithName("Test My")), Is.True);
-        Assert.That(ts.Apply(WithName("My")), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("(My Test)", [], o, out ICardFilter ts), Is.True);
+        Assert.That(ts.Apply(CardWithName("My Testing")), Is.True);
+        Assert.That(ts.Apply(CardWithName("Test My")), Is.True);
+        Assert.That(ts.Apply(CardWithName("My")), Is.False);
+
+        Assert.That(TextSearch.TryParseSetSearch("(My Test)", [], out ISetFilter sf), Is.True);
+        Assert.That(sf.Apply(SetWithName("My Testing")), Is.True);
+        Assert.That(sf.Apply(SetWithName("Test My")), Is.True);
+        Assert.That(sf.Apply(SetWithName("My")), Is.False);
     }
 
     [Test]
     public void TestGroupAnyName()
     {
-        Assert.That(TextSearch.TryParse("My or Test", [], o, out ICardFilter ts), Is.True);
-        Assert.That(ts.Apply(WithName("My Testing")), Is.True);
-        Assert.That(ts.Apply(WithName("Test My")), Is.True);
-        Assert.That(ts.Apply(WithName("My")), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("My or Test", [], o, out ICardFilter ts), Is.True);
+        Assert.That(ts.Apply(CardWithName("My Testing")), Is.True);
+        Assert.That(ts.Apply(CardWithName("Test My")), Is.True);
+        Assert.That(ts.Apply(CardWithName("My")), Is.True);
+
+        Assert.That(TextSearch.TryParseSetSearch("My or Test", [], out ISetFilter sf), Is.True);
+        Assert.That(sf.Apply(SetWithName("My Testing")), Is.True);
+        Assert.That(sf.Apply(SetWithName("Test My")), Is.True);
+        Assert.That(sf.Apply(SetWithName("My")), Is.True);
     }
 
     [Test]
     public void TestGroupAny()
     {
-        Assert.That(TextSearch.TryParse("My or r>r", [], o, out ICardFilter tsOr), Is.True);
-        Assert.That(tsOr.Apply(WithName("My Testing")), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("My or r>r", [], o, out ICardFilter tsOr), Is.True);
+        Assert.That(tsOr.Apply(CardWithName("My Testing")), Is.True);
         Assert.That(tsOr.Apply(WithRarity(Rarity.MythicRare)), Is.True);
 
         Assert.That(tsOr.Apply(WithRarity(Rarity.Common)), Is.False);
 
         // same without or
-        Assert.That(TextSearch.TryParse("My r>r", [], o, out ICardFilter tsAnd), Is.True);
-        Assert.That(tsAnd.Apply(WithName("My Testing")), Is.False);
+        Assert.That(TextSearch.TryParseCardSearch("My r>r", [], o, out ICardFilter tsAnd), Is.True);
+        Assert.That(tsAnd.Apply(CardWithName("My Testing")), Is.False);
         Assert.That(tsAnd.Apply(WithRarity(Rarity.MythicRare)), Is.False);
     }
 
     [Test]
     public void TestGroupMixed()
     {
-        Assert.That(TextSearch.TryParse("(My (r=r or q=3) Test)", [], o, out ICardFilter ts), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("(My (r=r or q=3) Test)", [], o, out ICardFilter ts), Is.True);
         // name must contain "my" and "test", and either be rare or own three copies
         Assert.That(ts.Apply(
             new CardStats(new CardInfo(0, "Test My", "", "", 0, null, Rarity.Rare, true, 3, []), 0, true)),
@@ -415,13 +515,13 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestIsBannedFilter()
+    public void TestCardIsBannedFilter()
     {
         ImmutableArray<FormatInformation> format = [new FormatInformation(new FormatData("name", [], [2],
             FrozenDictionary.Create([KeyValuePair.Create<uint, Quota>(5, new Quota(1))]), [4], [1, 5]), "name")];
 
-        Assert.That(TextSearch.TryParse("is=banned", format, o, out ICardFilter tsBanned), Is.True);
-        Assert.That(TextSearch.TryParse("is!=banned", format, o, out ICardFilter tsNotBanned), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("is=banned", format, o, out ICardFilter tsBanned), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("is!=banned", format, o, out ICardFilter tsNotBanned), Is.True);
         using (Assert.EnterMultipleScope())
         {
             // legal
@@ -467,10 +567,10 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestIsCollectible()
+    public void TestCardIsCollectible()
     {
-        Assert.That(TextSearch.TryParse("is=collectible", [], o, out ICardFilter tsCollectible), Is.True);
-        Assert.That(TextSearch.TryParse("Is!=Collectible", [], o, out ICardFilter tsNotCollectible), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("is=collectible", [], o, out ICardFilter tsCollectible), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("Is!=Collectible", [], o, out ICardFilter tsNotCollectible), Is.True);
         using (Assert.EnterMultipleScope())
         {
             // collectible
@@ -492,11 +592,11 @@ public class TextSearchTest
     }
 
     [Test]
-    public void TestSet()
+    public void TestCardSet()
     {
-        Assert.That(TextSearch.TryParse("s=WOE", [], o, out ICardFilter tsAny), Is.True);
-        Assert.That(TextSearch.TryParse("e=WOE", [], o, out ICardFilter tsExpansion), Is.True);
-        Assert.That(TextSearch.TryParse("drs=CUBE", [], o, out ICardFilter tsDigitalReleaseSet), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("s=WOE", [], o, out ICardFilter tsAny), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("e=WOE", [], o, out ICardFilter tsExpansion), Is.True);
+        Assert.That(TextSearch.TryParseCardSearch("drs=CUBE", [], o, out ICardFilter tsDigitalReleaseSet), Is.True);
 
         using (Assert.EnterMultipleScope())
         {
@@ -518,6 +618,28 @@ public class TextSearchTest
                 Is.False);
             Assert.That(tsDigitalReleaseSet.Apply(
                 new CardStats(new CardInfo(0, "", "WOE", "AHA1", 0, null, Rarity.MythicRare, true, 1, []), 3, true)),
+                Is.False);
+        }
+    }
+
+    [Test]
+    public void TestSetSetCode()
+    {
+        Assert.That(TextSearch.TryParseSetSearch("s=WOE", [], out ISetFilter tsAny), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("e=WOE", [], out ISetFilter tsExpansion), Is.True);
+        Assert.That(tsAny, Is.EqualTo(tsExpansion));
+        Assert.That(TextSearch.TryParseSetSearch("drs=CUBE", [], out ISetFilter _), Is.False);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(tsAny.Apply(
+                SetWithName("Wilds of Eldraine", "WOE")),
+                Is.True);
+            Assert.That(tsAny.Apply(
+                SetWithName("Alchemy: Eldraine", "Y24-WOE")),
+                Is.True);
+            Assert.That(tsAny.Apply(
+                SetWithName("Alchemy 2024", "Y24")),
                 Is.False);
         }
     }
