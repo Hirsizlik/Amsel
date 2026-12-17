@@ -14,45 +14,67 @@
             <Setter Property="Foreground">#FF0000</Setter>
         </Style>
     </UserControl.Styles>
-    <StackPanel>
-        <TextBox KeyUp="OnSearchKeyUp"
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="65" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBox Grid.Row="0" Grid.Column="0"
+                 KeyUp="OnSearchKeyUp"
                  Classes.searchError="{Binding #root.SearchError}" />
-        <StackPanel Orientation="Horizontal">
-            <ComboBox x:DataType="v:Sort" ItemsSource="{Binding #root.Sorts}"
-                      SelectedValue="{Binding #root.Sort}"
-                      SelectionChanged="OnSortChanged" >
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource EnumConverter}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <ComboBox x:DataType="v:Direction" ItemsSource="{Binding #root.Directions}"
-                      SelectedValue="{Binding #root.Direction}"
-                      SelectionChanged="OnDirectionChanged" >
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource EnumConverter}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </StackPanel>
-        <CheckBox IsChecked="{Binding #root.WithoutMetadata}"
+        <Button Grid.Row="0" Grid.Column="1"
+                Content="?" Click="OnSearchHelpClicked"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="0"
+                  x:DataType="v:Sort" ItemsSource="{Binding #root.Sorts}"
+                  SelectedValue="{Binding #root.Sort}"
+                  SelectionChanged="OnSortChanged"
+                  HorizontalAlignment="Stretch" >
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Converter={StaticResource EnumConverter}}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ComboBox Grid.Row="1" Grid.Column="1"
+                  x:DataType="v:Direction" ItemsSource="{Binding #root.Directions}"
+                  SelectedValue="{Binding #root.Direction}"
+                  SelectionChanged="OnDirectionChanged" >
+            <ComboBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Converter={StaticResource EnumConverter}}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <CheckBox Grid.Row="2" Grid.ColumnSpan="2"
+                  IsChecked="{Binding #root.WithoutMetadata}"
                   IsCheckedChanged="OnWithoutMetadataChanged">
             Include sets without metadata
         </CheckBox>
-        <CheckBox IsChecked="{Binding #root.WithoutName}"
+        <CheckBox Grid.Row="3" Grid.ColumnSpan="2"
+                  IsChecked="{Binding #root.WithoutName}"
                   IsEnabled="{Binding #root.WithoutMetadata}"
                   IsCheckedChanged="OnWithoutNameChanged">
             Include sets without name
         </CheckBox>
-        <CheckBox IsChecked="{Binding #root.WithoutProgress}"
+        <CheckBox Grid.Row="4" Grid.ColumnSpan="2"
+                  IsChecked="{Binding #root.WithoutProgress}"
                   IsCheckedChanged="OnWithoutProgressChanged">
             Include sets without progress
         </CheckBox>
-        <CheckBox IsChecked="{Binding #root.WithSubsets}"
+        <CheckBox Grid.Row="5" Grid.ColumnSpan="2"
+                  IsChecked="{Binding #root.WithSubsets}"
                   IsCheckedChanged="OnWithSubsetsChanged">
             Include subsets
         </CheckBox>
-    </StackPanel>
+    </Grid>
 </UserControl>
