@@ -2,6 +2,7 @@ using Amsel.ArenaConnect;
 using Amsel.Avalonia.Models;
 using Amsel.Avalonia.Views.UserControls;
 using Amsel.Data;
+using Amsel.Data.TextSearchFilter;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Linq;
@@ -22,6 +23,12 @@ public partial class SetStatisticViewModel : ViewModelBase
     [ObservableProperty]
     public partial DecoratedSetInformation? SelectedSet { get; set; }
 
+    [ObservableProperty]
+    public partial bool SearchError { get; private set; } = false;
+
+    private string previousSearchText = "";
+    private ISetFilter previousSetFilter = ISetFilter.Empty;
+
     public SetStatisticViewModel(ArenaLoader loader, MtgArenaAssetsFactory arenaAssetsFactory)
     {
         this.loader = loader;
@@ -41,6 +48,7 @@ public partial class SetStatisticViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(arenaAssets);
         options ??= new OptionsChangedEventArgs(
             null!,
+            "",
             new Filter(false, false, false, true),
             Sort.ReleaseDate,
             Direction.Descending);
@@ -57,8 +65,17 @@ public partial class SetStatisticViewModel : ViewModelBase
             _ => throw new InvalidOperationException("Invalid Sort value")
         };
 
+        if (options.Search != previousSearchText)
+        {
+            previousSearchText = options.Search;
+            SearchError = !TextSearch.TryParseSetSearch(options.Search, loader.FormatInfo, out previousSetFilter);
+        }
+
         result = result.Where(s =>
         {
+            if (!previousSetFilter.Apply(s))
+                return false;
+
             if (!options.Filter.WithoutMetadata && s.Metadata == null)
                 return false;
 

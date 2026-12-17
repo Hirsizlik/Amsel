@@ -16,7 +16,8 @@
                                OptionsChanged="OnSetStatisticOptionsChanged"
                                Sort="ReleaseDate"
                                Direction="Descending"
-                               WithSubsets="True" />
+                               WithSubsets="True"
+                               SearchError="{Binding SearchError}" />
         <ScrollViewer Grid.Column="1">
             <ListBox ItemsSource="{Binding Sets}" SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemsPanel>
