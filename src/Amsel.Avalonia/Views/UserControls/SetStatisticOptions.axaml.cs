@@ -3,6 +3,7 @@ using System;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace Amsel.Avalonia.Views.UserControls;
@@ -30,16 +31,23 @@ public enum Direction
 
 public class OptionsChangedEventArgs : RoutedEventArgs
 {
+    public string Search { get; }
     public Filter Filter { get; }
     public Sort Sort { get; }
     public Direction Direction { get; }
 
-    public OptionsChangedEventArgs(RoutedEvent routedEvent, Filter Filter, Sort Sort, Direction Direction)
+    public OptionsChangedEventArgs(
+            RoutedEvent routedEvent,
+            string search,
+            Filter filter,
+            Sort sort,
+            Direction direction)
         : base(routedEvent)
     {
-        this.Filter = Filter;
-        this.Sort = Sort;
-        this.Direction = Direction;
+        Search = search;
+        Filter = filter;
+        Sort = sort;
+        Direction = direction;
     }
 }
 
@@ -47,6 +55,11 @@ public readonly record struct Filter(bool WithoutMetadata, bool WithoutName, boo
 
 public partial class SetStatisticOptions : UserControl
 {
+    private string search = "";
+
+    public static readonly StyledProperty<bool> SearchErrorProperty =
+        AvaloniaProperty.Register<SetStatisticOptions, bool>(nameof(SearchError));
+
     public static readonly StyledProperty<Sort> SortProperty =
         AvaloniaProperty.Register<SetStatisticOptions, Sort>(nameof(Sort));
     public static readonly StyledProperty<Direction> DirectionProperty =
@@ -63,6 +76,12 @@ public partial class SetStatisticOptions : UserControl
 
     public static readonly RoutedEvent<RoutedEventArgs> OptionsChangedEvent =
         RoutedEvent.Register<SetStatisticOptions, RoutedEventArgs>(nameof(OptionsChanged), RoutingStrategies.Direct);
+
+    public bool SearchError
+    {
+        get => GetValue(SearchErrorProperty);
+        set => SetValue(SearchErrorProperty, value);
+    }
 
     public Sort[] Sorts { get; } = Enum.GetValues<Sort>();
 
@@ -118,6 +137,7 @@ public partial class SetStatisticOptions : UserControl
     private void OnSortChanged(object? sender, SelectionChangedEventArgs e)
     {
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+            search,
             new Filter(WithoutMetadata, WithoutName, WithoutProgress, WithSubsets),
             (Sort)e.AddedItems[0]!,
             Direction);
@@ -127,6 +147,7 @@ public partial class SetStatisticOptions : UserControl
     private void OnDirectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+            search,
             new Filter(WithoutMetadata, WithoutName, WithoutProgress, WithSubsets),
             Sort,
             (Direction)e.AddedItems[0]!);
@@ -137,6 +158,7 @@ public partial class SetStatisticOptions : UserControl
     {
         var newChecked = (e.Source as CheckBox)?.IsChecked ?? false;
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+            search,
             new Filter(newChecked, WithoutName, WithoutProgress, WithSubsets),
             Sort,
             Direction);
@@ -147,15 +169,18 @@ public partial class SetStatisticOptions : UserControl
     {
         var newChecked = (e.Source as CheckBox)?.IsChecked ?? false;
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
-                new Filter(WithoutMetadata, newChecked, WithoutProgress, WithSubsets),
-                Sort,
-                Direction);
+            search,
+            new Filter(WithoutMetadata, newChecked, WithoutProgress, WithSubsets),
+            Sort,
+            Direction);
         RaiseEvent(args);
     }
+
     private void OnWithoutProgressChanged(object? sender, RoutedEventArgs e)
     {
         var newChecked = (e.Source as CheckBox)?.IsChecked ?? false;
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+            search,
             new Filter(WithoutMetadata, WithoutName, newChecked, WithSubsets),
             Sort,
             Direction);
@@ -166,9 +191,26 @@ public partial class SetStatisticOptions : UserControl
     {
         var newChecked = (e.Source as CheckBox)?.IsChecked ?? false;
         var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+            search,
             new Filter(WithoutMetadata, WithoutName, WithoutProgress, newChecked),
             Sort,
             Direction);
         RaiseEvent(args);
+    }
+
+    private void OnSearchKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            var searchBox = sender as TextBox ?? throw new ArgumentException("sender not a TextBox");
+            search = searchBox.Text ?? "";
+            var args = new OptionsChangedEventArgs(OptionsChangedEvent,
+                search,
+                new Filter(WithoutMetadata, WithoutName, WithoutProgress, WithSubsets),
+                Sort,
+                Direction);
+            RaiseEvent(args);
+        }
     }
 }

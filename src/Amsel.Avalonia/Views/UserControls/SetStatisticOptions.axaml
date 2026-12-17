@@ -9,7 +9,14 @@
             <c:EnumDescriptionConverter x:Key="EnumConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBox.searchError">
+            <Setter Property="Foreground">#FF0000</Setter>
+        </Style>
+    </UserControl.Styles>
     <StackPanel>
+        <TextBox KeyUp="OnSearchKeyUp"
+                 Classes.searchError="{Binding #root.SearchError}" />
         <StackPanel Orientation="Horizontal">
             <ComboBox x:DataType="v:Sort" ItemsSource="{Binding #root.Sorts}"
                       SelectedValue="{Binding #root.Sort}"
