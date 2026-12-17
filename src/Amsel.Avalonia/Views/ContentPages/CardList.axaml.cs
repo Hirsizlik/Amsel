@@ -31,7 +31,7 @@ public partial class CardList : ContentPage
 
     private void OnSearchHelpClicked(object? source, RoutedEventArgs e)
     {
-        var help = new SearchHelpDialog();
+        var help = new CardSearchHelpDialog();
         help.Show();
     }
 

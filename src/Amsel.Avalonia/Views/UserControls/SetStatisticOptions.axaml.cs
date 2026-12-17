@@ -1,6 +1,7 @@
 
 using System;
 using System.ComponentModel;
+using Amsel.Avalonia.Views.Windows;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -212,5 +213,11 @@ public partial class SetStatisticOptions : UserControl
                 Direction);
             RaiseEvent(args);
         }
+    }
+
+    private void OnSearchHelpClicked(object? sender, RoutedEventArgs e)
+    {
+        var help = new SetSearchHelpDialog();
+        help.Show();
     }
 }

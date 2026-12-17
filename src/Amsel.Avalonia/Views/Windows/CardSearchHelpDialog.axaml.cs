@@ -2,9 +2,9 @@ using Avalonia.Controls;
 
 namespace Amsel.Avalonia.Views.Windows;
 
-public partial class SearchHelpDialog : Window
+public partial class CardSearchHelpDialog : Window
 {
-    public SearchHelpDialog()
+    public CardSearchHelpDialog()
     {
         InitializeComponent();
     }
