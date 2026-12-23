@@ -47,6 +47,22 @@
                 Filter can be combined with "or" and grouped with parantheses, e.g. <Span>f:pioneer (Ixalan or Eldraine)</Span>
                 for all pioneer legal sets with "Ixalan" or "Eldraine" in its name.
             </TextBlock>
+            <TextBlock>
+                Completion rate with <Span>c(a|p|t)(1|4)[curm]? &lt;operator&gt; count</Span>
+                where
+                    'a' = absolute owned,
+                    'p' = relative owned in percent,
+                    't' = total in set,
+                    '1' = 1x Completion,
+                    '4' = 4x Completion,
+                    (optional) Rarity from Common to Mythic Rare.
+                Examples:
+                <Span>ca4&gt;80</Span> for all sets with at least 80 cards owned,
+                <Span>ca1&gt;80</Span> for all sets with at least 80 unique cards owned,
+                <Span>cp1=100</Span> for all sets where you own at least one of each card,
+                <Span>cp4=100</Span> for all completed sets,
+                <Span>ct1c&gt;0</Span> for all sets with common cards
+            </TextBlock>
         </StackPanel>
     </StackPanel>
 </Window>
