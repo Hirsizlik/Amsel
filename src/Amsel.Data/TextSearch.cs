@@ -27,6 +27,8 @@ public static partial class TextSearch
     private static partial Regex CardSetPattern { get; }
     [GeneratedRegex("^(S|E)(=|:|!=).+$", RegexOptions.IgnoreCase)]
     private static partial Regex SetSetPattern { get; }
+    [GeneratedRegex("^C((?:A|P|T)(1|4)(?:[CURM])?)(<=|<|>=|>|=|:|!=)\\d+$", RegexOptions.IgnoreCase)]
+    private static partial Regex CompletionPattern { get; }
 
     public static bool TryParseCardSearch(
         string raw,
@@ -254,6 +256,25 @@ public static partial class TextSearch
             {
                 string setCode = uf.Value.Trim('"');
                 filter.Add(new SetFilter(setCode, uf.Op, SetKind.Any));
+            }
+            else if (CompletionPattern.IsMatch(uf.Token))
+            {
+                var upper = uf.Name.ToUpper();
+                CompletionUnit u = upper[1] switch
+                {
+                    'A' => CompletionUnit.Absolute,
+                    'P' => CompletionUnit.Percentage,
+                    'T' => CompletionUnit.Total,
+                    _ => throw new ArgumentException($"Invalid CompletionUnit {uf.Name[1]}")
+                };
+                Count c = upper[2] switch
+                {
+                    '1' => Count.x1,
+                    '4' => Count.x4,
+                    _ => throw new ArgumentException($"Invalid Count {uf.Name[2]}")
+                };
+                Rarity? r = upper.Length > 3 ? RarityExtension.FromChar(upper[3]) : null;
+                filter.Add(new CompletionFilter(int.Parse(uf.Value), uf.Op, r, u, c));
             }
             else
             {
