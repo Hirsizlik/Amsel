@@ -14,14 +14,14 @@ public class TextSearchTest
         return new CardStats(new CardInfo(0, name, "", "", 0, null, Rarity.Unknown, true, 0, []), 0, true);
     }
 
-    private static SetInformation SetWithName(string name, string code="")
+    private static SetInformation SetWithName(string name, string code = "")
     {
         return new SetInformation(new SetStatistic(), null, code, name);
     }
 
-    private static CardStats WithRarity(Rarity rarity)
+    private static CardStats WithRarity(Rarity rarity, int quantity = 0)
     {
-        return new CardStats(new CardInfo(0, "", "", "", 0, null, rarity, true, 0, []), 0, true);
+        return new CardStats(new CardInfo(0, "", "TEST", "", 0, null, rarity, true, 0, []), quantity, true);
     }
 
     private static CardStats WithQuantity(int quantity)
@@ -418,7 +418,7 @@ public class TextSearchTest
             FrozenDictionary.Create<uint, Quota>([]), [], []),
             "Ixalan Constructed");
         ImmutableArray<FormatInformation> format = [ixalanFormat];
-        
+
         Assert.That(TextSearch.TryParseSetSearch("f=\"Ixalan Constructed\"", format, out ISetFilter tsInFormat), Is.True);
         Assert.That(TextSearch.TryParseSetSearch("f!=\"Ixalan Constructed\"", format, out ISetFilter tsNotInFormat), Is.True);
 
@@ -640,6 +640,56 @@ public class TextSearchTest
                 Is.True);
             Assert.That(tsAny.Apply(
                 SetWithName("Alchemy 2024", "Y24")),
+                Is.False);
+        }
+    }
+
+    [Test]
+    public void TestSetCompletion()
+    {
+        Assert.That(TextSearch.TryParseSetSearch("CA1=3", [], out ISetFilter tsAbsoluteUnique), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("CA1R=1", [], out ISetFilter tsAbsoluteUniqueRare), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("CP4>26", [], out ISetFilter tsPercentageSet), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("CP1>70", [], out ISetFilter tsPercentageUnique), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("CT4=16", [], out ISetFilter tsTotalSet), Is.True);
+        Assert.That(TextSearch.TryParseSetSearch("CT4R=8", [], out ISetFilter tsTotalSetRare), Is.True);
+
+        using (Assert.EnterMultipleScope())
+        {
+            var cards1 = ImmutableArray.Create([
+                WithRarity(Rarity.Common, 1),
+                WithRarity(Rarity.Uncommon, 2),
+                WithRarity(Rarity.Rare, 3),
+                WithRarity(Rarity.Rare, 0)]);
+            var statistic1 = SetStatistic.CreateStatistics(cards1).First().Value;
+            var set1 = new SetInformation(statistic1, null, "", "");
+            Assert.That(tsAbsoluteUnique.Apply(set1),
+                Is.True);
+            Assert.That(tsAbsoluteUniqueRare.Apply(set1),
+                Is.True);
+            Assert.That(tsPercentageSet.Apply(set1),
+                Is.True);
+            Assert.That(tsPercentageUnique.Apply(set1),
+                Is.True);
+            Assert.That(tsTotalSet.Apply(set1),
+                Is.True);
+            Assert.That(tsTotalSetRare.Apply(set1),
+                Is.True);
+
+            var cards2 = ImmutableArray.Create([WithRarity(Rarity.Unknown, 1), WithRarity(Rarity.MythicRare, 0)]);
+            var statistic2 = SetStatistic.CreateStatistics(cards2).First().Value;
+            var set2 = new SetInformation(statistic2, null, "", "");
+            Assert.That(tsAbsoluteUnique.Apply(set2),
+                Is.False);
+            Assert.That(tsAbsoluteUniqueRare.Apply(set2),
+                Is.False);
+            Assert.That(tsPercentageSet.Apply(set2),
+                Is.False);
+            Assert.That(tsPercentageUnique.Apply(set2),
+                Is.False);
+            Assert.That(tsTotalSet.Apply(set2),
+                Is.False);
+            Assert.That(tsTotalSetRare.Apply(set2),
                 Is.False);
         }
     }
